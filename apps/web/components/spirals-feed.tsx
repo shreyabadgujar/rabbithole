@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   BookOpen,
@@ -11,6 +11,8 @@ import {
   Globe,
   Loader2,
   RefreshCw,
+  RotateCcw,
+  Scale,
   Sparkles,
   Terminal,
 } from "lucide-react";
@@ -51,18 +53,31 @@ function TabFavicon({
   );
 }
 
-function SourceTabPill({ tab }: { tab: SpiralTabDto }) {
+function SourceTabPill({
+  tab,
+  highlighted,
+}: {
+  tab: SpiralTabDto;
+  highlighted: boolean;
+}) {
   const [showExcerpt, setShowExcerpt] = useState(false);
 
   return (
-    <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 transition-colors hover:border-zinc-700">
+    <div
+      id={`spiral-${tab.spiralId}-tab-${tab.tabIndex + 1}`}
+      className={`rounded-lg border transition-colors ${
+        highlighted
+          ? "border-violet-500/70 bg-violet-500/10"
+          : "border-zinc-800/80 bg-zinc-900/50 hover:border-zinc-700"
+      }`}
+    >
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <button
           type="button"
           onClick={() => setShowExcerpt((prev) => !prev)}
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
         >
-          <span className="font-mono text-[10px] text-zinc-500">
+          <span className="rounded bg-zinc-800/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">
             [{tab.tabIndex + 1}]
           </span>
           <TabFavicon src={tab.favIconUrl} domain={tab.domain} />
@@ -99,6 +114,90 @@ function SourceTabPill({ tab }: { tab: SpiralTabDto }) {
   );
 }
 
+function CitationPill({
+  index,
+  onClick,
+}: {
+  index: number;
+  onClick: (tabNumber: number) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onClick(index)}
+      className="mx-0.5 inline-flex items-center rounded border border-violet-500/30 bg-violet-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-violet-300 transition-colors hover:border-violet-400 hover:bg-violet-500/25 hover:text-violet-100"
+      title={`Jump to source tab [${index}]`}
+    >
+      [{index}]
+    </button>
+  );
+}
+
+function renderTakeawayWithCitations(
+  point: string,
+  citations: number[],
+  onCitationClick: (tabNumber: number) => void
+) {
+  const inlineSeen = new Set<number>();
+  const pattern = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+
+  for (const match of point.matchAll(pattern)) {
+    const matchIndex = match.index ?? 0;
+    if (matchIndex > lastIndex) {
+      nodes.push(
+        <Fragment key={`txt-${lastIndex}`}>
+          {point.slice(lastIndex, matchIndex)}
+        </Fragment>
+      );
+    }
+
+    const nums = (match[1] ?? "")
+      .split(",")
+      .map((s) => Number.parseInt(s.trim(), 10))
+      .filter((n) => Number.isFinite(n) && n > 0);
+
+    for (const num of nums) {
+      inlineSeen.add(num);
+      nodes.push(
+        <CitationPill
+          key={`cit-${matchIndex}-${num}`}
+          index={num}
+          onClick={onCitationClick}
+        />
+      );
+    }
+
+    lastIndex = matchIndex + match[0].length;
+  }
+
+  if (lastIndex < point.length) {
+    nodes.push(
+      <Fragment key={`txt-end`}>{point.slice(lastIndex)}</Fragment>
+    );
+  }
+
+  const extraCitations = citations.filter((c) => !inlineSeen.has(c));
+
+  return (
+    <>
+      {nodes}
+      {extraCitations.length > 0 && (
+        <span className="ml-1 inline-flex items-center">
+          {extraCitations.map((c) => (
+            <CitationPill
+              key={`extra-${c}`}
+              index={c}
+              onClick={onCitationClick}
+            />
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
 function SpiralStatusBadge({ status }: { status: SpiralDto["status"] }) {
   if (status === "pending" || status === "synthesizing") {
     return (
@@ -124,10 +223,21 @@ function SpiralStatusBadge({ status }: { status: SpiralDto["status"] }) {
   );
 }
 
-function SpiralCard({ spiral }: { spiral: SpiralDto }) {
+function SpiralCard({
+  spiral,
+  onRetry,
+  retrying,
+}: {
+  spiral: SpiralDto;
+  onRetry: (spiralId: string) => Promise<void>;
+  retrying: boolean;
+}) {
   const [tabsExpanded, setTabsExpanded] = useState(
     spiral.clusters.length === 0
   );
+  const [highlightedTabNumber, setHighlightedTabNumber] = useState<
+    number | null
+  >(null);
 
   const uniqueDomains = useMemo(() => {
     const counts = new Map<string, number>();
@@ -146,16 +256,34 @@ function SpiralCard({ spiral }: { spiral: SpiralDto }) {
       ? `Spiral across ${uniqueDomains.join(", ")}`
       : `Browser spiral (${spiral.tabCount} tabs)`);
 
+  function handleCitationClick(tabNumber: number) {
+    setTabsExpanded(true);
+    setHighlightedTabNumber(tabNumber);
+    setTimeout(() => {
+      const el = document.getElementById(
+        `spiral-${spiral.id}-tab-${tabNumber}`
+      );
+      el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 60);
+  }
+
   return (
     <Card className="overflow-hidden border-zinc-800/80 bg-zinc-950/80">
       <CardHeader className="border-b border-zinc-800/60 pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-semibold tracking-tight text-zinc-100">
                 {displayTitle}
               </h2>
               <SpiralStatusBadge status={spiral.status} />
+              {spiral.status === "completed" &&
+                spiral.estimatedMinutesSaved > 0 && (
+                  <Badge variant="completed">
+                    <Clock className="h-3 w-3" />
+                    {spiral.estimatedMinutesSaved} min saved
+                  </Badge>
+                )}
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
               <span>{formatRelativeTime(spiral.sweptAt)}</span>
@@ -163,12 +291,12 @@ function SpiralCard({ spiral }: { spiral: SpiralDto }) {
               <span>
                 {spiral.tabCount} {spiral.tabCount === 1 ? "tab" : "tabs"}
               </span>
-              {spiral.estimatedMinutesSaved > 0 && (
+              {spiral.clusters.length > 0 && (
                 <>
                   <span>&middot;</span>
-                  <span className="inline-flex items-center gap-1 text-emerald-400">
-                    <Clock className="h-3 w-3" />
-                    {spiral.estimatedMinutesSaved} min saved
+                  <span>
+                    {spiral.clusters.length}{" "}
+                    {spiral.clusters.length === 1 ? "cluster" : "clusters"}
                   </span>
                 </>
               )}
@@ -177,6 +305,23 @@ function SpiralCard({ spiral }: { spiral: SpiralDto }) {
               </span>
             </div>
           </div>
+
+          {spiral.status === "failed" && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={retrying}
+              onClick={() => void onRetry(spiral.id)}
+              className="border-rose-500/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
+            >
+              {retrying ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RotateCcw className="h-3.5 w-3.5" />
+              )}
+              Retry Synthesis
+            </Button>
+          )}
         </div>
       </CardHeader>
 
@@ -188,11 +333,11 @@ function SpiralCard({ spiral }: { spiral: SpiralDto }) {
         )}
 
         {spiral.clusters.length > 0 && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {spiral.clusters.map((cluster) => (
               <div
                 key={cluster.id}
-                className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4"
+                className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-zinc-100">
@@ -201,29 +346,35 @@ function SpiralCard({ spiral }: { spiral: SpiralDto }) {
                   {cluster.estimatedMinutesSaved > 0 && (
                     <Badge variant="secondary">
                       <Clock className="h-3 w-3 text-emerald-400" />
-                      {cluster.estimatedMinutesSaved}m saved
+                      {cluster.estimatedMinutesSaved} min saved
                     </Badge>
                   )}
                 </div>
 
-                <p className="mt-2 text-sm leading-relaxed text-zinc-300">
-                  {cluster.tldr}
-                </p>
+                {/* TL;DR Callout Box */}
+                <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 px-3.5 py-2.5">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-violet-400">
+                    TL;DR
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-zinc-200">
+                    {cluster.tldr}
+                  </p>
+                </div>
 
+                {/* Key Takeaways */}
                 {cluster.keyTakeaways.length > 0 && (
-                  <ul className="mt-3 space-y-1.5">
+                  <ul className="space-y-2">
                     {cluster.keyTakeaways.map((item, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2 text-xs leading-relaxed text-zinc-300"
+                        className="flex items-start gap-2.5 text-xs leading-relaxed text-zinc-300"
                       >
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-violet-400" />
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
                         <span>
-                          {item.point}{" "}
-                          {item.citations.length > 0 && (
-                            <span className="font-mono text-[11px] text-violet-400">
-                              {item.citations.map((c) => `[${c}]`).join("")}
-                            </span>
+                          {renderTakeawayWithCitations(
+                            item.point,
+                            item.citations,
+                            handleCitationClick
                           )}
                         </span>
                       </li>
@@ -231,12 +382,18 @@ function SpiralCard({ spiral }: { spiral: SpiralDto }) {
                   </ul>
                 )}
 
+                {/* Contradictions or Nuance */}
                 {cluster.contradictionsOrNuance && (
-                  <div className="mt-3 rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-400">
-                    <span className="font-semibold text-zinc-300">
-                      Nuance &amp; tensions:{" "}
-                    </span>
-                    {cluster.contradictionsOrNuance}
+                  <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2.5 text-xs text-zinc-300">
+                    <Scale className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <div>
+                      <span className="font-semibold text-amber-300">
+                        Contradictions &amp; Nuance:{" "}
+                      </span>
+                      <span className="text-zinc-300">
+                        {cluster.contradictionsOrNuance}
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -265,7 +422,11 @@ function SpiralCard({ spiral }: { spiral: SpiralDto }) {
           {tabsExpanded && (
             <div className="mt-2.5 grid gap-2">
               {spiral.tabs.map((tab) => (
-                <SourceTabPill key={tab.id} tab={tab} />
+                <SourceTabPill
+                  key={tab.id}
+                  tab={tab}
+                  highlighted={highlightedTabNumber === tab.tabIndex + 1}
+                />
               ))}
             </div>
           )}
@@ -278,6 +439,7 @@ function SpiralCard({ spiral }: { spiral: SpiralDto }) {
 export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
   const [spiralsList, setSpiralsList] = useState<SpiralDto[]>(initialSpirals);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [retryingIds, setRetryingIds] = useState<Set<string>>(new Set());
   const [fetchError, setFetchError] = useState<string | null>(dbError);
 
   const hasActiveJobs = spiralsList.some(
@@ -303,6 +465,42 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
     }
   }, []);
 
+  const handleRetrySpiral = useCallback(
+    async (spiralId: string) => {
+      setRetryingIds((prev) => new Set(prev).add(spiralId));
+      try {
+        const res = await fetch(`/api/spirals/${spiralId}/retry`, {
+          method: "POST",
+        });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          throw new Error(body.error ?? `HTTP ${res.status}`);
+        }
+        setSpiralsList((prev) =>
+          prev.map((s) =>
+            s.id === spiralId
+              ? { ...s, status: "synthesizing", errorMessage: null }
+              : s
+          )
+        );
+        await refreshSpirals();
+      } catch (err) {
+        setFetchError(
+          err instanceof Error ? err.message : "Failed to retry synthesis"
+        );
+      } finally {
+        setRetryingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(spiralId);
+          return next;
+        });
+      }
+    },
+    [refreshSpirals]
+  );
+
   useEffect(() => {
     if (!hasActiveJobs) return;
     const timer = setInterval(() => {
@@ -325,8 +523,8 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
             Spirals Feed
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Swept tab sessions persisted in PostgreSQL and queued for AI
-            synthesis.
+            Swept tab sessions clustered and synthesized into structured
+            research briefs.
           </p>
         </div>
 
@@ -341,7 +539,7 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
             </span>
             {totalMinutesSaved > 0 && (
               <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
-                {totalMinutesSaved}m saved
+                {totalMinutesSaved} min saved
               </span>
             )}
           </div>
@@ -412,7 +610,12 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
 
       <div className="space-y-4">
         {spiralsList.map((spiral) => (
-          <SpiralCard key={spiral.id} spiral={spiral} />
+          <SpiralCard
+            key={spiral.id}
+            spiral={spiral}
+            onRetry={handleRetrySpiral}
+            retrying={retryingIds.has(spiral.id)}
+          />
         ))}
       </div>
     </div>

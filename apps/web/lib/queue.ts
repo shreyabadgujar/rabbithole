@@ -57,14 +57,27 @@ export function getSynthesizeQueue(): Queue<SynthesizeSpiralJobPayload> {
 }
 
 export async function enqueueSynthesizeSpiralJob(
-  spiralId: string
+  spiralId: string,
+  options?: { forceRequeue?: boolean }
 ): Promise<{ enqueued: boolean; error?: string }> {
   const redis = getRedisConnection();
   const queue = getSynthesizeQueue();
+  const jobId = `spiral-${spiralId}`;
 
   try {
     if (redis.status === "wait") {
       await redis.connect();
+    }
+
+    if (options?.forceRequeue) {
+      const existing = await queue.getJob(jobId);
+      if (existing) {
+        const state = await existing.getState();
+        if (state === "active" || state === "waiting" || state === "delayed") {
+          return { enqueued: true };
+        }
+        await existing.remove().catch(() => undefined);
+      }
     }
 
     await Promise.race([
@@ -75,7 +88,7 @@ export async function enqueueSynthesizeSpiralJob(
           requestedAt: new Date().toISOString(),
         },
         {
-          jobId: `spiral-${spiralId}`,
+          jobId,
         }
       ),
       new Promise((_, reject) =>

@@ -9,7 +9,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "concurrently --names web,worker --prefix-colors cyan,magenta \"npm --workspace=@rabbithole/web run dev\" \"npm --workspace=@rabbithole/worker run dev\"",
+    "dev:all": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
+    "concurrently": "^10.1.0",
     "turbo": "^2.5.0",
     "typescript": "^5.8.2"
   }
