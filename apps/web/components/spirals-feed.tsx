@@ -4,9 +4,11 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   BookOpen,
+  Check,
   ChevronDown,
   ChevronRight,
   Clock,
+  Copy,
   ExternalLink,
   Globe,
   Loader2,
@@ -223,6 +225,39 @@ function SpiralStatusBadge({ status }: { status: SpiralDto["status"] }) {
   );
 }
 
+function formatSpiralAsMarkdown(spiral: SpiralDto, displayTitle: string): string {
+  const lines: string[] = [`# ${displayTitle}`, ""];
+
+  if (spiral.estimatedMinutesSaved > 0) {
+    lines.push(`*Estimated reading time saved: ${spiral.estimatedMinutesSaved} min*`, "");
+  }
+
+  for (const cluster of spiral.clusters) {
+    lines.push(`## ${cluster.clusterTitle}`, "");
+    lines.push(`> **TL;DR:** ${cluster.tldr}`, "");
+    if (cluster.keyTakeaways.length > 0) {
+      lines.push("### Key Takeaways");
+      for (const item of cluster.keyTakeaways) {
+        lines.push(`- ${item.point}`);
+      }
+      lines.push("");
+    }
+    if (cluster.contradictionsOrNuance) {
+      lines.push(`**Contradictions & Nuance:** ${cluster.contradictionsOrNuance}`, "");
+    }
+  }
+
+  if (spiral.tabs.length > 0) {
+    lines.push("### Sources");
+    for (const tab of spiral.tabs) {
+      lines.push(`- [${tab.tabIndex + 1}] [${tab.title}](${tab.url})`);
+    }
+    lines.push("");
+  }
+
+  return lines.join("\n");
+}
+
 function SpiralCard({
   spiral,
   onRetry,
@@ -238,6 +273,7 @@ function SpiralCard({
   const [highlightedTabNumber, setHighlightedTabNumber] = useState<
     number | null
   >(null);
+  const [copiedMarkdown, setCopiedMarkdown] = useState(false);
 
   const uniqueDomains = useMemo(() => {
     const counts = new Map<string, number>();
@@ -265,6 +301,13 @@ function SpiralCard({
       );
       el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }, 60);
+  }
+
+  async function handleCopyMarkdown() {
+    const md = formatSpiralAsMarkdown(spiral, displayTitle);
+    await navigator.clipboard.writeText(md);
+    setCopiedMarkdown(true);
+    setTimeout(() => setCopiedMarkdown(false), 2_000);
   }
 
   return (
@@ -306,22 +349,44 @@ function SpiralCard({
             </div>
           </div>
 
-          {spiral.status === "failed" && (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={retrying}
-              onClick={() => void onRetry(spiral.id)}
-              className="border-rose-500/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
-            >
-              {retrying ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <RotateCcw className="h-3.5 w-3.5" />
-              )}
-              Retry Synthesis
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {spiral.clusters.length > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleCopyMarkdown()}
+              >
+                {copiedMarkdown ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Markdown
+                  </>
+                )}
+              </Button>
+            )}
+
+            {spiral.status === "failed" && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={retrying}
+                onClick={() => void onRetry(spiral.id)}
+                className="border-rose-500/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
+              >
+                {retrying ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RotateCcw className="h-3.5 w-3.5" />
+                )}
+                Retry Synthesis
+              </Button>
+            )}
+          </div>
         </div>
       </CardHeader>
 

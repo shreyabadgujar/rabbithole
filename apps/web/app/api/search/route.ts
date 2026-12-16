@@ -64,7 +64,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const { query, limit } = parsed.data;
+  const { query, limit: requestedLimit } = parsed.data;
+  const limit = Math.min(requestedLimit, 6);
   const db = getDb();
 
   try {
@@ -89,8 +90,9 @@ export async function POST(request: Request) {
         const queryVector = embedResp.embeddings?.[0]?.values;
 
         if (queryVector && queryVector.length === EMBEDDING_DIMENSIONS) {
-          const vectorLiteral = `[${queryVector.join(",")}]`;
-          const similarityExpr = sql<number>`1 - (${tabs.embedding} <=> ${vectorLiteral}::vector)`;
+          const vectorLiteral = `[${queryVector.map((v) => Number(v)).join(",")}]`;
+          const vectorSql = sql`${vectorLiteral}::vector(768)`;
+          const similarityExpr = sql<number>`1 - (${tabs.embedding} <=> ${vectorSql})`;
 
           const semanticTabs = await db
             .select({
@@ -106,7 +108,7 @@ export async function POST(request: Request) {
             })
             .from(tabs)
             .where(isNotNull(tabs.embedding))
-            .orderBy(sql`${tabs.embedding} <=> ${vectorLiteral}::vector`)
+            .orderBy(sql`${tabs.embedding} <=> ${vectorSql}`)
             .limit(limit);
 
           const ragSources = semanticTabs.map((tab, index) => ({
@@ -182,10 +184,9 @@ export async function POST(request: Request) {
       sources,
     } satisfies SearchResponseDto);
   } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to search tabs";
     console.error("[POST /api/search] Error:", error);
-    return NextResponse.json(
-      { error: "Failed to search tabs" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
