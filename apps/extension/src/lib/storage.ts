@@ -3,7 +3,7 @@ import { DEFAULT_API_BASE_URL } from "@rabbithole/shared";
 export interface ExtensionSettings {
   apiBaseUrl: string;
   apiKey: string;
-  ignorePinnedTabs: boolean;
+  closeTabsOnSweep: boolean;
 }
 
 export interface SweptTabRecord {
@@ -22,7 +22,7 @@ export async function getSettings(): Promise<ExtensionSettings> {
   const stored = await chrome.storage.local.get([
     "apiBaseUrl",
     "apiKey",
-    "ignorePinnedTabs",
+    "closeTabsOnSweep",
   ]);
 
   return {
@@ -31,9 +31,9 @@ export async function getSettings(): Promise<ExtensionSettings> {
         ? stored.apiBaseUrl.trim().replace(/\/+$/, "")
         : DEFAULT_API_BASE_URL,
     apiKey: typeof stored.apiKey === "string" ? stored.apiKey : "",
-    ignorePinnedTabs:
-      typeof stored.ignorePinnedTabs === "boolean"
-        ? stored.ignorePinnedTabs
+    closeTabsOnSweep:
+      typeof stored.closeTabsOnSweep === "boolean"
+        ? stored.closeTabsOnSweep
         : true,
   };
 }
@@ -49,10 +49,10 @@ export async function saveSettings(
           DEFAULT_API_BASE_URL
         : current.apiBaseUrl,
     apiKey: partial.apiKey !== undefined ? partial.apiKey.trim() : current.apiKey,
-    ignorePinnedTabs:
-      partial.ignorePinnedTabs !== undefined
-        ? partial.ignorePinnedTabs
-        : current.ignorePinnedTabs,
+    closeTabsOnSweep:
+      partial.closeTabsOnSweep !== undefined
+        ? partial.closeTabsOnSweep
+        : current.closeTabsOnSweep,
   };
 
   await chrome.storage.local.set(next);

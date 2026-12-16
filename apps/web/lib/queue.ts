@@ -17,19 +17,23 @@ function getRedisUrl(): string {
 
 function getRedisConnection(): IORedis {
   if (!globalForQueue.__rabbitholeRedis) {
-    globalForQueue.__rabbitholeRedis = new IORedis(getRedisUrl(), {
+    const client = new IORedis(getRedisUrl(), {
       maxRetriesPerRequest: null,
       enableOfflineQueue: false,
       connectTimeout: 2_500,
       lazyConnect: true,
     });
+    client.on("error", (err) => {
+      console.warn("[rabbithole/web] Redis connection warning:", err.message);
+    });
+    globalForQueue.__rabbitholeRedis = client;
   }
   return globalForQueue.__rabbitholeRedis;
 }
 
 export function getSynthesizeQueue(): Queue<SynthesizeSpiralJobPayload> {
   if (!globalForQueue.__rabbitholeQueue) {
-    globalForQueue.__rabbitholeQueue = new Queue<SynthesizeSpiralJobPayload>(
+    const queue = new Queue<SynthesizeSpiralJobPayload>(
       QUEUE_NAMES.SYNTHESIZE_SPIRAL,
       {
         connection: getRedisConnection(),
@@ -44,6 +48,10 @@ export function getSynthesizeQueue(): Queue<SynthesizeSpiralJobPayload> {
         },
       }
     );
+    queue.on("error", (err) => {
+      console.warn("[rabbithole/web] BullMQ queue warning:", err.message);
+    });
+    globalForQueue.__rabbitholeQueue = queue;
   }
   return globalForQueue.__rabbitholeQueue;
 }

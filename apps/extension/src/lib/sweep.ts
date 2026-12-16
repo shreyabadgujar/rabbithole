@@ -13,15 +13,11 @@ import {
   type LastSweepRecord,
 } from "./storage";
 
-export async function getEligibleTabs(
-  ignorePinnedTabs: boolean
-): Promise<chrome.tabs.Tab[]> {
+export async function getNonSystemTabs(): Promise<chrome.tabs.Tab[]> {
   const windowTabs = await chrome.tabs.query({ currentWindow: true });
-  return windowTabs.filter((tab) => {
-    if (!tab.id || !isSweepableUrl(tab.url)) return false;
-    if (ignorePinnedTabs && tab.pinned) return false;
-    return true;
-  });
+  return windowTabs.filter(
+    (tab) => typeof tab.id === "number" && isSweepableUrl(tab.url)
+  );
 }
 
 async function extractTabContent(
@@ -84,27 +80,27 @@ async function extractTabContent(
   }
 }
 
-export async function sweepSpiral(
+export async function sweepSelectedTabs(
+  selectedTabs: chrome.tabs.Tab[],
   settings: ExtensionSettings
 ): Promise<IngestSpiralResponse> {
-  const allWindowTabs = await chrome.tabs.query({ currentWindow: true });
-  const eligibleTabs = allWindowTabs.filter((tab) => {
-    if (!tab.id || !isSweepableUrl(tab.url)) return false;
-    if (settings.ignorePinnedTabs && tab.pinned) return false;
-    return true;
-  });
+  const validTabs = selectedTabs.filter(
+    (tab) => typeof tab.id === "number" && isSweepableUrl(tab.url)
+  );
 
-  if (eligibleTabs.length === 0) {
-    throw new Error("No sweepable HTTP/HTTPS tabs found in this window.");
+  if (validTabs.length === 0) {
+    throw new Error("Select at least one HTTP/HTTPS tab to sweep.");
   }
 
+  const allWindowTabs = await chrome.tabs.query({ currentWindow: true });
+
   const extractedTabs = await Promise.all(
-    eligibleTabs.map((tab, index) => extractTabContent(tab, index))
+    validTabs.map((tab, index) => extractTabContent(tab, index))
   );
 
   const payload: IngestSpiralRequest = {
     source: "extension",
-    windowId: eligibleTabs[0]?.windowId,
+    windowId: validTabs[0]?.windowId,
     sweptAt: new Date().toISOString(),
     tabs: extractedTabs,
   };
@@ -114,48 +110,71 @@ export async function sweepSpiral(
   };
   if (settings.apiKey) {
     headers.Authorization = `Bearer ${settings.apiKey}`;
+    headers["x-api-key"] = settings.apiKey;
   }
 
-  const response = await fetch(`${settings.apiBaseUrl}/api/ingest`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
+  const ingestUrl = `${settings.apiBaseUrl}/api/ingest`;
+  let response: Response;
+  try {
+    response = await fetch(ingestUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `Network error calling ${ingestUrl}: ${reason}. Verify the Next.js server is running and reachable.`
+    );
+  }
 
   if (!response.ok) {
-    const errBody = (await response.json().catch(() => ({}))) as {
-      error?: string;
-    };
+    const rawText = await response.text().catch(() => "");
+    let detail = rawText.trim();
+    try {
+      const parsed = JSON.parse(rawText) as {
+        error?: string;
+        issues?: unknown;
+      };
+      if (parsed.error) {
+        detail = parsed.issues
+          ? `${parsed.error}: ${JSON.stringify(parsed.issues)}`
+          : parsed.error;
+      }
+    } catch {
+      // Keep raw response text if not JSON
+    }
+
     throw new Error(
-      errBody.error ?? `Ingest failed with status ${response.status}`
+      `HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}${detail ? ` — ${detail.slice(0, 240)}` : ""}`
     );
   }
 
   const data = (await response.json()) as IngestSpiralResponse;
 
-  // Persist tabs for Undo before closing them
-  const undoRecord: LastSweepRecord = {
-    spiralId: data.spiralId,
-    sweptAt: payload.sweptAt ?? data.createdAt,
-    tabs: eligibleTabs.map((tab) => ({
-      url: tab.url!,
-      title: tab.title ?? tab.url!,
-      pinned: Boolean(tab.pinned),
-    })),
-  };
-  await saveLastSweep(undoRecord);
+  if (settings.closeTabsOnSweep) {
+    const undoRecord: LastSweepRecord = {
+      spiralId: data.spiralId,
+      sweptAt: payload.sweptAt ?? data.createdAt,
+      tabs: validTabs.map((tab) => ({
+        url: tab.url!,
+        title: tab.title ?? tab.url!,
+        pinned: Boolean(tab.pinned),
+      })),
+    };
+    await saveLastSweep(undoRecord);
 
-  // Keep the browser window alive by opening the dashboard if every tab is being closed
-  const tabIdsToClose = eligibleTabs
-    .map((t) => t.id)
-    .filter((id): id is number => typeof id === "number");
+    const tabIdsToClose = validTabs
+      .map((t) => t.id)
+      .filter((id): id is number => typeof id === "number");
 
-  if (tabIdsToClose.length >= allWindowTabs.length) {
-    await chrome.tabs.create({ url: settings.apiBaseUrl, active: true });
-  }
+    if (tabIdsToClose.length >= allWindowTabs.length) {
+      await chrome.tabs.create({ url: settings.apiBaseUrl, active: true });
+    }
 
-  if (tabIdsToClose.length > 0) {
-    await chrome.tabs.remove(tabIdsToClose);
+    if (tabIdsToClose.length > 0) {
+      await chrome.tabs.remove(tabIdsToClose);
+    }
   }
 
   return data;

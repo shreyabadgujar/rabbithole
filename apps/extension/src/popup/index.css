@@ -3,8 +3,9 @@
 @tailwind utilities;
 
 body {
-  width: 360px;
-  min-height: 320px;
+  width: 380px;
+  min-height: 360px;
+  max-height: 580px;
   margin: 0;
   background-color: #09090b;
   color: #fafafa;

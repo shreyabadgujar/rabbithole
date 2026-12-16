@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 
-const CORS_HEADERS: Record<string, string> = {
+export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Rabbithole-Key",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Authorization, x-api-key, X-Rabbithole-Key",
+  "Access-Control-Allow-Private-Network": "true",
+  "Access-Control-Max-Age": "86400",
 };
 
 export function withCors(response: NextResponse): NextResponse {
@@ -28,7 +31,12 @@ export function verifyApiKey(request: Request): boolean {
   const bearerToken = authHeader?.startsWith("Bearer ")
     ? authHeader.slice(7).trim()
     : null;
-  const headerKey = request.headers.get("x-rabbithole-key")?.trim() ?? null;
+  const apiKeyHeader = request.headers.get("x-api-key")?.trim() ?? null;
+  const legacyHeader = request.headers.get("x-rabbithole-key")?.trim() ?? null;
 
-  return bearerToken === configuredKey || headerKey === configuredKey;
+  return (
+    bearerToken === configuredKey ||
+    apiKeyHeader === configuredKey ||
+    legacyHeader === configuredKey
+  );
 }
