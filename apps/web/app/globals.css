@@ -4,24 +4,24 @@
 
 @layer base {
   :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 5.5%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 5.5%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 263 70% 65%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 3.7% 13%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 14%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 263 70% 65%;
-    --radius: 0.625rem;
+    --background: 36 45% 85.5%;
+    --foreground: 27 30% 18%;
+    --card: 41 60% 94.5%;
+    --card-foreground: 27 30% 18%;
+    --popover: 41 60% 94.5%;
+    --popover-foreground: 27 30% 18%;
+    --primary: 121 22% 32%;
+    --primary-foreground: 41 60% 94.5%;
+    --secondary: 37 51% 85.5%;
+    --secondary-foreground: 26 42% 25%;
+    --muted: 39 48% 89%;
+    --muted-foreground: 30 18% 36%;
+    --accent: 34 65% 48%;
+    --accent-foreground: 27 30% 18%;
+    --border: 36 37% 74%;
+    --input: 36 37% 74%;
+    --ring: 121 22% 32%;
+    --radius: 1.5rem;
   }
 
   * {
@@ -29,6 +29,103 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased selection:bg-violet-500/30 selection:text-violet-100;
+    position: relative;
+    isolation: isolate;
+    background-color: #efe5d5;
+    background-image: radial-gradient(
+      ellipse at 50% 32%,
+      #f6efe2 0%,
+      #efe5d5 67%,
+      #e6d8c3 100%
+    );
+    background-attachment: fixed;
+    color: #3b2c20;
   }
+
+  body::before {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    background-image:
+      radial-gradient(circle, rgba(243, 213, 165, 0.6) 0 1px, transparent 2px),
+      radial-gradient(circle, rgba(201, 122, 43, 0.38) 0 1px, transparent 2px),
+      radial-gradient(circle, rgba(243, 213, 165, 0.42) 0 1.5px, transparent 2.5px);
+    background-position: 8% 18%, 72% 31%, 42% 78%;
+    background-size: 137px 181px, 211px 223px, 257px 197px;
+    content: "";
+    opacity: 0.18;
+    pointer-events: none;
+    animation: floatFirefly 18s ease-in-out infinite alternate;
+  }
+
+  body > div {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+  }
+}
+
+@keyframes floatFirefly {
+  0% {
+    transform: translate3d(-4px, 8px, 0);
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.23;
+  }
+  100% {
+    transform: translate3d(7px, -10px, 0);
+    opacity: 0.16;
+  }
+}
+
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wood-grain-panel {
+  background-color: #4e321e;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 8px,
+      rgba(243, 213, 165, 0.035) 9px,
+      transparent 11px,
+      transparent 23px
+    ),
+    linear-gradient(145deg, #593a24, #432a19);
+}
+
+.wooden-plaque {
+  border: 1px solid #8c6239;
+  background: linear-gradient(180deg, #c89d6c 0%, #b58552 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 4px 10px rgba(34, 20, 10, 0.24);
+}
+
+.gentle-float {
+  animation: gentleFloat 4.5s ease-in-out infinite;
+}
+
+.fade-slide-up {
+  animation: fadeSlideUp 420ms ease-out both;
 }

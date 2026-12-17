@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
+import { Lora, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Sidebar } from "@/components/sidebar";
 
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const lora = Lora({
+  subsets: ["latin"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "rabbithole — AI Tab Hoarder & Knowledge Synthesizer",
+  title: "rabbithole — Woodland Research Journal",
   description:
-    "Turn messy late-night browser spirals into structured, searchable research briefs and an interactive knowledge graph.",
+    "A woodland research journal for organizing swept pages, field notes, and connected ideas.",
 };
 
 export default function RootLayout({
@@ -14,8 +27,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-background font-sans text-foreground">
+    <html
+      lang="en"
+      className={`${plusJakartaSans.variable} ${lora.variable}`}
+    >
+      <body className="min-h-screen bg-[#EFE5D5] font-sans text-[#3B2C20] antialiased selection:bg-[#E3ECE1] selection:text-[#3B2C20]">
         <div className="flex min-h-screen flex-col md:flex-row">
           <Sidebar />
           <main className="flex-1 overflow-y-auto">{children}</main>

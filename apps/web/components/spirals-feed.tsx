@@ -1,7 +1,15 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ArrowRight,
   AlertCircle,
   BookOpen,
   Check,
@@ -11,14 +19,23 @@ import {
   Copy,
   ExternalLink,
   Globe,
+  Leaf,
   Loader2,
   RefreshCw,
   RotateCcw,
   Scale,
   Sparkles,
   Terminal,
+  Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import type { SpiralDto, SpiralTabDto } from "@rabbithole/shared";
+import {
+  BotanicalSprig,
+  BurrowBunnyMascot,
+  CloverAccent,
+  LanternGlowBadge,
+} from "@/components/WoodlandArt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -39,7 +56,7 @@ function TabFavicon({
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
-    return <Globe className="h-3.5 w-3.5 shrink-0 text-zinc-500" />;
+    return <Globe className="h-3.5 w-3.5 shrink-0 text-[#6A5B49]" />;
   }
 
   return (
@@ -67,30 +84,30 @@ function SourceTabPill({
   return (
     <div
       id={`spiral-${tab.spiralId}-tab-${tab.tabIndex + 1}`}
-      className={`rounded-lg border transition-colors ${
+      className={`rounded-2xl border transition-all ${
         highlighted
-          ? "border-violet-500/70 bg-violet-500/10"
-          : "border-zinc-800/80 bg-zinc-900/50 hover:border-zinc-700"
+          ? "border-[#3F6240] bg-[#E3ECE1]"
+          : "border-[#D6C3A5] bg-[#EFE5D5]/70 hover:border-[#3F6240]"
       }`}
     >
-      <div className="flex items-center justify-between gap-2 px-3 py-2">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
         <button
           type="button"
           onClick={() => setShowExcerpt((prev) => !prev)}
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
         >
-          <span className="rounded bg-zinc-800/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">
+          <span className="rounded-full border border-[#C97A2B]/35 bg-[#F3D5A5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#593A24]">
             [{tab.tabIndex + 1}]
           </span>
           <TabFavicon src={tab.favIconUrl} domain={tab.domain} />
-          <span className="truncate text-xs font-medium text-zinc-200">
+          <span className="truncate text-xs font-semibold text-[#3B2C20]">
             {tab.title}
           </span>
-          <span className="hidden shrink-0 rounded bg-zinc-800/80 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 sm:inline">
+          <span className="hidden shrink-0 rounded-full border border-[#D6C3A5] bg-[#FAF4E8] px-2 py-0.5 font-mono text-[10px] text-[#6A5B49] sm:inline">
             {tab.domain}
           </span>
           {tab.wordCount > 0 && (
-            <span className="hidden shrink-0 text-[11px] text-zinc-500 md:inline">
+            <span className="hidden shrink-0 text-[11px] text-[#6A5B49] md:inline">
               {tab.wordCount.toLocaleString()} words
             </span>
           )}
@@ -100,7 +117,7 @@ function SourceTabPill({
           href={tab.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="shrink-0 rounded p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+          className="shrink-0 rounded-full p-1.5 text-[#6A5B49] transition-colors hover:bg-[#E3ECE1] hover:text-[#3F6240]"
           title={tab.url}
         >
           <ExternalLink className="h-3.5 w-3.5" />
@@ -108,7 +125,7 @@ function SourceTabPill({
       </div>
 
       {showExcerpt && tab.excerpt && (
-        <div className="border-t border-zinc-800/70 px-3 py-2 text-xs leading-relaxed text-zinc-400">
+        <div className="border-t border-[#D6C3A5] px-3.5 py-2.5 text-xs leading-relaxed text-[#6A5B49]">
           {tab.excerpt}
         </div>
       )}
@@ -127,7 +144,7 @@ function CitationPill({
     <button
       type="button"
       onClick={() => onClick(index)}
-      className="mx-0.5 inline-flex items-center rounded border border-violet-500/30 bg-violet-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-violet-300 transition-colors hover:border-violet-400 hover:bg-violet-500/25 hover:text-violet-100"
+      className="mx-0.5 inline-flex items-center rounded-full border border-[#C97A2B]/35 bg-[#F3D5A5] px-1.5 py-0.2 font-mono text-[10px] font-semibold text-[#593A24] transition-colors hover:bg-[#F3D5A5]/80"
       title={`Jump to source tab [${index}]`}
     >
       [{index}]
@@ -176,7 +193,7 @@ function renderTakeawayWithCitations(
 
   if (lastIndex < point.length) {
     nodes.push(
-      <Fragment key={`txt-end`}>{point.slice(lastIndex)}</Fragment>
+      <Fragment key="txt-end">{point.slice(lastIndex)}</Fragment>
     );
   }
 
@@ -225,11 +242,17 @@ function SpiralStatusBadge({ status }: { status: SpiralDto["status"] }) {
   );
 }
 
-function formatSpiralAsMarkdown(spiral: SpiralDto, displayTitle: string): string {
+function formatSpiralAsMarkdown(
+  spiral: SpiralDto,
+  displayTitle: string
+): string {
   const lines: string[] = [`# ${displayTitle}`, ""];
 
   if (spiral.estimatedMinutesSaved > 0) {
-    lines.push(`*Estimated reading time saved: ${spiral.estimatedMinutesSaved} min*`, "");
+    lines.push(
+      `*Estimated reading time saved: ${spiral.estimatedMinutesSaved} min*`,
+      ""
+    );
   }
 
   for (const cluster of spiral.clusters) {
@@ -243,7 +266,10 @@ function formatSpiralAsMarkdown(spiral: SpiralDto, displayTitle: string): string
       lines.push("");
     }
     if (cluster.contradictionsOrNuance) {
-      lines.push(`**Contradictions & Nuance:** ${cluster.contradictionsOrNuance}`, "");
+      lines.push(
+        `**Contradictions & Nuance:** ${cluster.contradictionsOrNuance}`,
+        ""
+      );
     }
   }
 
@@ -260,20 +286,65 @@ function formatSpiralAsMarkdown(spiral: SpiralDto, displayTitle: string): string
 
 function SpiralCard({
   spiral,
+  index,
   onRetry,
+  onDelete,
   retrying,
+  deleting,
+  deleteDisabled,
 }: {
   spiral: SpiralDto;
+  index: number;
   onRetry: (spiralId: string) => Promise<void>;
+  onDelete: (spiralId: string) => Promise<boolean>;
   retrying: boolean;
+  deleting: boolean;
+  deleteDisabled: boolean;
 }) {
   const [tabsExpanded, setTabsExpanded] = useState(
     spiral.clusters.length === 0
   );
+  const [selectedClusterId, setSelectedClusterId] = useState(
+    spiral.clusters[0]?.id ?? "all"
+  );
+  const hadClustersRef = useRef(spiral.clusters.length > 0);
   const [highlightedTabNumber, setHighlightedTabNumber] = useState<
     number | null
   >(null);
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const activeClusterId =
+    selectedClusterId === "all" ||
+    spiral.clusters.some((cluster) => cluster.id === selectedClusterId)
+      ? selectedClusterId
+      : spiral.clusters[0]?.id ?? "all";
+  const visibleClusters =
+    activeClusterId === "all"
+      ? spiral.clusters
+      : spiral.clusters.filter((cluster) => cluster.id === activeClusterId);
+  const visibleTabs =
+    activeClusterId === "all"
+      ? spiral.tabs
+      : (spiral.clusters.find((cluster) => cluster.id === activeClusterId)
+          ?.tabs ?? []);
+
+  useEffect(() => {
+    if (spiral.clusters.length === 0) {
+      hadClustersRef.current = false;
+      setSelectedClusterId("all");
+      return;
+    }
+
+    if (
+      !hadClustersRef.current ||
+      (selectedClusterId !== "all" &&
+        !spiral.clusters.some((cluster) => cluster.id === selectedClusterId))
+    ) {
+      setSelectedClusterId(spiral.clusters[0]?.id ?? "all");
+    }
+    hadClustersRef.current = true;
+  }, [selectedClusterId, spiral.clusters]);
 
   const uniqueDomains = useMemo(() => {
     const counts = new Map<string, number>();
@@ -310,25 +381,35 @@ function SpiralCard({
     setTimeout(() => setCopiedMarkdown(false), 2_000);
   }
 
+  async function handleConfirmDelete() {
+    if (await onDelete(spiral.id)) {
+      setConfirmingDelete(false);
+    }
+  }
+
   return (
-    <Card className="overflow-hidden border-zinc-800/80 bg-zinc-950/80">
-      <CardHeader className="border-b border-zinc-800/60 pb-4">
+    <Card
+      className="fade-slide-up overflow-hidden transition-all duration-200 hover:-translate-y-0.5"
+      style={{ animationDelay: `${Math.min(index * 55, 330)}ms` }}
+    >
+      <CardHeader className="relative border-t-[5px] border-t-[#8C6239] border-b border-[#D6C3A5] pb-4">
+        <BotanicalSprig className="pointer-events-none absolute right-4 top-3 h-11 w-11 opacity-25" />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold tracking-tight text-zinc-100">
+              <h2 className="font-serif text-lg font-bold tracking-tight text-[#3B2C20]">
                 {displayTitle}
               </h2>
               <SpiralStatusBadge status={spiral.status} />
               {spiral.status === "completed" &&
                 spiral.estimatedMinutesSaved > 0 && (
-                  <Badge variant="completed">
+                  <LanternGlowBadge className="text-[11px] font-semibold">
                     <Clock className="h-3 w-3" />
                     {spiral.estimatedMinutesSaved} min saved
-                  </Badge>
+                  </LanternGlowBadge>
                 )}
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[#6A5B49]">
               <span>{formatRelativeTime(spiral.sweptAt)}</span>
               <span>&middot;</span>
               <span>
@@ -343,13 +424,13 @@ function SpiralCard({
                   </span>
                 </>
               )}
-              <span className="hidden font-mono text-[11px] text-zinc-600 sm:inline">
+              <span className="hidden font-mono text-[11px] text-[#6A5B49] sm:inline">
                 {spiral.id.slice(0, 8)}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {spiral.clusters.length > 0 && (
               <Button
                 variant="secondary"
@@ -358,7 +439,7 @@ function SpiralCard({
               >
                 {copiedMarkdown ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-[#3F6240]" />
                     Copied!
                   </>
                 ) : (
@@ -370,13 +451,50 @@ function SpiralCard({
               </Button>
             )}
 
+            {confirmingDelete ? (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={deleteDisabled}
+                  onClick={() => void handleConfirmDelete()}
+                  className="border-[#8C6239]/50 bg-[#EFE4D2] text-[#593A24] hover:bg-[#F3D5A5]"
+                >
+                  {deleting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  )}
+                  Confirm Delete?
+                </Button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmingDelete(false)}
+                  className="text-xs font-semibold text-[#6A5B49] hover:text-[#3B2C20] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={deleteDisabled}
+                onClick={() => setConfirmingDelete(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </Button>
+            )}
+
             {spiral.status === "failed" && (
               <Button
                 variant="secondary"
                 size="sm"
                 disabled={retrying}
                 onClick={() => void onRetry(spiral.id)}
-                className="border-rose-500/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
+                className="border-[#8C6239]/50 bg-[#EFE4D2] text-[#593A24] hover:bg-[#F3D5A5]"
               >
                 {retrying ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -390,112 +508,154 @@ function SpiralCard({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4 pt-4">
+      <CardContent className="space-y-4 pt-5">
         {spiral.errorMessage && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+          <div className="rounded-2xl border border-[#8C6239]/40 bg-[#EFE4D2] px-4 py-2.5 text-xs font-medium text-[#593A24]">
             {spiral.errorMessage}
           </div>
         )}
 
         {spiral.clusters.length > 0 && (
           <div className="space-y-4">
-            {spiral.clusters.map((cluster) => (
-              <div
-                key={cluster.id}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-3"
+            <div
+              aria-label="Topic clusters"
+              className="flex flex-wrap gap-2 border-b border-[#D6C3A5] pb-3"
+            >
+              <button
+                type="button"
+                aria-pressed={activeClusterId === "all"}
+                onClick={() => setSelectedClusterId("all")}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
+                  activeClusterId === "all"
+                    ? "scale-[1.02] border-[#325033] bg-[#3F6240] text-[#FAF3E6] shadow-sm"
+                    : "border-[#D1BC9E] bg-[#EFE4D2] text-[#593A24] hover:border-[#3F6240] hover:bg-[#E3ECE1]"
+                }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-100">
-                    {cluster.clusterTitle}
-                  </h3>
-                  {cluster.estimatedMinutesSaved > 0 && (
-                    <Badge variant="secondary">
-                      <Clock className="h-3 w-3 text-emerald-400" />
-                      {cluster.estimatedMinutesSaved} min saved
-                    </Badge>
+                {activeClusterId === "all" && <Leaf className="mr-1 inline h-3 w-3" />}
+                All Topics{" "}
+                <span className="ml-1 opacity-70">{spiral.tabs.length}</span>
+              </button>
+              {spiral.clusters.map((cluster) => (
+                <button
+                  key={cluster.id}
+                  type="button"
+                  aria-pressed={activeClusterId === cluster.id}
+                  onClick={() => setSelectedClusterId(cluster.id)}
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
+                    activeClusterId === cluster.id
+                      ? "scale-[1.02] border-[#325033] bg-[#3F6240] text-[#FAF3E6] shadow-sm"
+                      : "border-[#D1BC9E] bg-[#EFE4D2] text-[#593A24] hover:border-[#3F6240] hover:bg-[#E3ECE1]"
+                  }`}
+                >
+                  {activeClusterId === cluster.id && <Leaf className="mr-1 inline h-3 w-3" />}
+                  {cluster.clusterTitle}
+                  <span className="ml-1 opacity-70">{cluster.tabs.length}</span>
+                </button>
+              ))}
+            </div>
+            <div className="space-y-4">
+              {visibleClusters.map((cluster, index) => (
+                <div
+                  key={cluster.id}
+                  className="fade-slide-up relative space-y-3.5 rounded-2xl border border-[#D6C3A5] bg-[#FAF4E8] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+                  style={{ animationDelay: `${index * 45}ms` }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 font-serif text-base font-bold text-[#3B2C20]">
+                      <Leaf className="h-4 w-4 shrink-0 text-[#3F6240]" />
+                      <span>{cluster.clusterTitle}</span>
+                    </h3>
+                    {cluster.estimatedMinutesSaved > 0 && (
+                      <LanternGlowBadge className="text-[11px] font-semibold">
+                        <Clock className="h-3 w-3" />
+                        {cluster.estimatedMinutesSaved} min saved
+                      </LanternGlowBadge>
+                    )}
+                  </div>
+
+                  {/* TL;DR Callout Box */}
+                  <div className="rounded-2xl border border-[#3F6240]/20 bg-[#E3ECE1] px-4 py-3">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#3F6240]">
+                      Field Note · TL;DR
+                    </p>
+                    <p className="mt-1 font-sans text-[15px] leading-relaxed text-[#3B2C20]">
+                      {cluster.tldr}
+                    </p>
+                  </div>
+
+                  {/* Key Takeaways */}
+                  {cluster.keyTakeaways.length > 0 && (
+                    <ul className="space-y-2.5">
+                      {cluster.keyTakeaways.map((item, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-2.5 font-sans text-sm leading-relaxed text-[#3B2C20]"
+                        >
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#3F6240]" />
+                          <span>
+                            {renderTakeawayWithCitations(
+                              item.point,
+                              item.citations,
+                              handleCitationClick
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {/* Contradictions or Nuance */}
+                  {cluster.contradictionsOrNuance && (
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-[#8C6239]/25 bg-[#EFE4D2] px-4 py-3 text-xs text-[#6A5B49]">
+                      <Scale className="mt-0.5 h-4 w-4 shrink-0 text-[#8C6239]" />
+                      <div className="font-sans text-[13px] leading-relaxed">
+                        <span className="font-sans font-semibold text-[#593A24]">
+                          Contradictions &amp; Nuance:{" "}
+                        </span>
+                        <span className="text-[#3B2C20]">
+                          {cluster.contradictionsOrNuance}
+                        </span>
+                      </div>
+                    </div>
                   )}
                 </div>
-
-                {/* TL;DR Callout Box */}
-                <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 px-3.5 py-2.5">
-                  <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-violet-400">
-                    TL;DR
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-zinc-200">
-                    {cluster.tldr}
-                  </p>
-                </div>
-
-                {/* Key Takeaways */}
-                {cluster.keyTakeaways.length > 0 && (
-                  <ul className="space-y-2">
-                    {cluster.keyTakeaways.map((item, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-start gap-2.5 text-xs leading-relaxed text-zinc-300"
-                      >
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
-                        <span>
-                          {renderTakeawayWithCitations(
-                            item.point,
-                            item.citations,
-                            handleCitationClick
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {/* Contradictions or Nuance */}
-                {cluster.contradictionsOrNuance && (
-                  <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2.5 text-xs text-zinc-300">
-                    <Scale className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-                    <div>
-                      <span className="font-semibold text-amber-300">
-                        Contradictions &amp; Nuance:{" "}
-                      </span>
-                      <span className="text-zinc-300">
-                        {cluster.contradictionsOrNuance}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 
-        <div>
-          <button
-            type="button"
-            onClick={() => setTabsExpanded((prev) => !prev)}
-            className="flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200"
-          >
-            {tabsExpanded ? (
-              <ChevronDown className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5" />
-            )}
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>
-              {tabsExpanded ? "Hide" : "Show"} captured source tabs (
-              {spiral.tabs.length})
-            </span>
-          </button>
+        {visibleTabs.length > 0 && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setTabsExpanded((prev) => !prev)}
+              className="flex items-center gap-1.5 text-xs font-semibold text-[#6A5B49] transition-colors hover:text-[#3B2C20]"
+            >
+              {tabsExpanded ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" />
+              )}
+              <BookOpen className="h-3.5 w-3.5 text-[#3F6240]" />
+              <span>
+                {tabsExpanded ? "Hide" : "Show"} captured source tabs (
+                {visibleTabs.length})
+              </span>
+            </button>
 
-          {tabsExpanded && (
-            <div className="mt-2.5 grid gap-2">
-              {spiral.tabs.map((tab) => (
-                <SourceTabPill
-                  key={tab.id}
-                  tab={tab}
-                  highlighted={highlightedTabNumber === tab.tabIndex + 1}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+            {tabsExpanded && (
+              <div className="mt-3 grid gap-2">
+                {visibleTabs.map((tab) => (
+                  <SourceTabPill
+                    key={tab.id}
+                    tab={tab}
+                    highlighted={highlightedTabNumber === tab.tabIndex + 1}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -505,7 +665,12 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
   const [spiralsList, setSpiralsList] = useState<SpiralDto[]>(initialSpirals);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [retryingIds, setRetryingIds] = useState<Set<string>>(new Set());
+  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
+  const deletingIdsRef = useRef<Set<string>>(new Set());
+  const deletedIdsRef = useRef<Set<string>>(new Set());
   const [fetchError, setFetchError] = useState<string | null>(dbError);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [confirmingClearAll, setConfirmingClearAll] = useState(false);
 
   const hasActiveJobs = spiralsList.some(
     (s) => s.status === "pending" || s.status === "synthesizing"
@@ -519,7 +684,13 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
         throw new Error(`HTTP ${res.status}`);
       }
       const data = (await res.json()) as { spirals: SpiralDto[] };
-      setSpiralsList(data.spirals);
+      setSpiralsList(
+        data.spirals.filter(
+          (spiral) =>
+            !deletingIdsRef.current.has(spiral.id) &&
+            !deletedIdsRef.current.has(spiral.id)
+        )
+      );
       setFetchError(null);
     } catch (err) {
       setFetchError(
@@ -529,6 +700,83 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
       setIsRefreshing(false);
     }
   }, []);
+
+  const handleDeleteSpirals = useCallback(
+    async (spiralIds: string[]) => {
+      const uniqueIds = Array.from(new Set(spiralIds));
+      const selectedSpirals = spiralsList.filter((spiral) =>
+        uniqueIds.includes(spiral.id) &&
+        !deletingIdsRef.current.has(spiral.id) &&
+        !deletedIdsRef.current.has(spiral.id)
+      );
+      if (selectedSpirals.length === 0) return false;
+
+      const idsToDelete = selectedSpirals.map((spiral) => spiral.id);
+      const pendingIds = new Set(deletingIdsRef.current);
+      idsToDelete.forEach((id) => pendingIds.add(id));
+      deletingIdsRef.current = pendingIds;
+      setDeletingIds(pendingIds);
+      setDeleteError(null);
+      setSpiralsList((current) =>
+        current.filter((spiral) => !idsToDelete.includes(spiral.id))
+      );
+
+      const results = await Promise.all(
+        selectedSpirals.map(async (spiral) => {
+          try {
+            const response = await fetch(`/api/spirals/${spiral.id}`, {
+              method: "DELETE",
+            });
+            if (!response.ok) {
+              const body = (await response.json().catch(() => ({}))) as {
+                error?: string;
+              };
+              throw new Error(body.error ?? `HTTP ${response.status}`);
+            }
+            return { id: spiral.id, error: null as string | null };
+          } catch (error) {
+            return {
+              id: spiral.id,
+              error:
+                error instanceof Error ? error.message : "Request failed",
+            };
+          }
+        })
+      );
+
+      const failures = results.filter(
+        (result): result is { id: string; error: string } =>
+          result.error !== null
+      );
+      results
+        .filter((result) => result.error === null)
+        .forEach((result) => deletedIdsRef.current.add(result.id));
+
+      if (failures.length > 0) {
+        const failedIds = new Set(failures.map((failure) => failure.id));
+        const failedSpirals = selectedSpirals.filter((spiral) =>
+          failedIds.has(spiral.id)
+        );
+        setSpiralsList((current) =>
+          [...current, ...failedSpirals].sort(
+            (a, b) => Date.parse(b.sweptAt) - Date.parse(a.sweptAt)
+          )
+        );
+        setDeleteError(
+          failures
+            .map(({ id, error }) => `${id.slice(0, 8)}: ${error}`)
+            .join("; ")
+        );
+      }
+
+      const remainingPendingIds = new Set(deletingIdsRef.current);
+      idsToDelete.forEach((id) => remainingPendingIds.delete(id));
+      deletingIdsRef.current = remainingPendingIds;
+      setDeletingIds(remainingPendingIds);
+      return failures.length === 0;
+    },
+    [spiralsList]
+  );
 
   const handleRetrySpiral = useCallback(
     async (spiralId: string) => {
@@ -581,31 +829,38 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6 md:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-100">
-            Spirals Feed
-          </h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Swept tab sessions clustered and synthesized into structured
-            research briefs.
-          </p>
+    <div className="mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-10">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <section className="min-w-0 space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#D6C3A5] pb-5">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D6C3A5] bg-[#E3ECE1] shadow-inner">
+            <CloverAccent className="h-10 w-10" />
+          </div>
+          <div>
+            <h1 className="flex items-center gap-2 font-serif text-3xl font-semibold tracking-tight text-[#3B2C20]">
+              Spirals Feed
+            </h1>
+            <p className="mt-0.5 text-sm text-[#6A5B49]">
+              Your woodland research journal of swept pages and field
+              notes.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden items-center gap-2 text-xs text-zinc-400 sm:flex">
-            <span className="rounded-md border border-zinc-800 bg-zinc-900/60 px-2.5 py-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="hidden items-center gap-2 text-xs sm:flex">
+            <span className="rounded-full border border-[#D6C3A5] bg-[#FAF4E8] px-3 py-1 font-medium text-[#6A5B49] shadow-sm">
               {spiralsList.length}{" "}
               {spiralsList.length === 1 ? "spiral" : "spirals"}
             </span>
-            <span className="rounded-md border border-zinc-800 bg-zinc-900/60 px-2.5 py-1">
+            <span className="rounded-full border border-[#D6C3A5] bg-[#FAF4E8] px-3 py-1 font-medium text-[#6A5B49] shadow-sm">
               {totalTabs} tabs
             </span>
             {totalMinutesSaved > 0 && (
-              <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+              <LanternGlowBadge className="text-[11px] font-semibold">
                 {totalMinutesSaved} min saved
-              </span>
+              </LanternGlowBadge>
             )}
           </div>
 
@@ -613,30 +868,67 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
             variant="secondary"
             size="sm"
             onClick={() => void refreshSpirals()}
-            disabled={isRefreshing}
+            disabled={isRefreshing || deletingIds.size > 0}
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
             />
             Refresh
           </Button>
+
+          {confirmingClearAll ? (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={deletingIds.size > 0 || spiralsList.length === 0}
+                onClick={() => {
+                  setConfirmingClearAll(false);
+                  void handleDeleteSpirals(
+                    spiralsList.map((spiral) => spiral.id)
+                  );
+                }}
+                className="border-[#8C6239]/50 bg-[#EFE4D2] text-[#593A24] hover:bg-[#F3D5A5]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Confirm Clear All
+              </Button>
+              <button
+                type="button"
+                onClick={() => setConfirmingClearAll(false)}
+                className="text-xs font-semibold text-[#6A5B49] hover:text-[#3B2C20]"
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={deletingIds.size > 0 || spiralsList.length === 0}
+              onClick={() => setConfirmingClearAll(true)}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Clear All
+            </Button>
+          )}
         </div>
       </header>
 
       {fetchError && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-          <div className="flex items-center gap-2 font-medium">
-            <Terminal className="h-4 w-4 text-amber-400" />
+        <div className="rounded-2xl border border-[#8C6239]/30 bg-[#EFE4D2] p-4 text-sm text-[#593A24]">
+          <div className="flex items-center gap-2 font-semibold">
+            <Terminal className="h-4 w-4" />
             Database connection required
           </div>
-          <p className="mt-1 text-xs text-amber-200/80">
+          <p className="mt-1 text-xs">
             Could not query PostgreSQL ({fetchError}). Start Postgres &amp;
             Redis with{" "}
-            <code className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[11px]">
+            <code className="rounded bg-[#FAF4E8] px-1.5 py-0.5 font-mono text-[11px]">
               docker compose up -d
             </code>{" "}
             and run{" "}
-            <code className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[11px]">
+            <code className="rounded bg-[#FAF4E8] px-1.5 py-0.5 font-mono text-[11px]">
               npm run db:migrate
             </code>
             .
@@ -644,44 +936,120 @@ export function SpiralsFeed({ initialSpirals, dbError }: SpiralsFeedProps) {
         </div>
       )}
 
+      {deleteError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-[#8C6239]/40 bg-[#EFE4D2] p-4 text-sm text-[#593A24]"
+        >
+          Could not delete one or more spirals: {deleteError}
+        </div>
+      )}
+
       {!fetchError && spiralsList.length === 0 && (
-        <Card className="border-dashed border-zinc-800 bg-zinc-950/40">
+        <Card className="border-dashed border-[#D6C3A5] bg-[#FAF4E8]">
           <CardContent className="flex flex-col items-center justify-center py-14 text-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-violet-400">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <h2 className="mt-4 text-base font-medium text-zinc-100">
-              No spirals swept yet
+            <BurrowBunnyMascot className="h-24 w-28" />
+            <h2 className="mt-4 font-serif text-lg font-bold text-[#3B2C20]">
+              Your Burrow Index is empty
             </h2>
-            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-zinc-400">
-              Build{" "}
-              <code className="rounded bg-zinc-900 px-1 py-0.5 font-mono text-zinc-300">
-                apps/extension
-              </code>
-              , load{" "}
-              <code className="rounded bg-zinc-900 px-1 py-0.5 font-mono text-zinc-300">
+            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#6A5B49]">
+              Load{" "}
+              <code className="rounded bg-[#EFE4D2] px-1.5 py-0.5 font-mono text-[#593A24]">
                 apps/extension/dist
               </code>{" "}
-              as an unpacked extension in{" "}
-              <code className="rounded bg-zinc-900 px-1 py-0.5 font-mono text-zinc-300">
+              in{" "}
+              <code className="rounded bg-[#EFE4D2] px-1.5 py-0.5 font-mono text-[#593A24]">
                 chrome://extensions
               </code>
-              , and click <strong>Sweep Spiral</strong> to capture your open
-              tabs.
+              , then choose <strong>Gather Pages</strong> to
+              sweep your open tabs.
             </p>
           </CardContent>
         </Card>
       )}
 
-      <div className="space-y-4">
-        {spiralsList.map((spiral) => (
+      <div className="space-y-5">
+        {spiralsList.map((spiral, index) => (
           <SpiralCard
             key={spiral.id}
             spiral={spiral}
+            index={index}
             onRetry={handleRetrySpiral}
             retrying={retryingIds.has(spiral.id)}
+            onDelete={(spiralId) => handleDeleteSpirals([spiralId])}
+            deleting={deletingIds.has(spiral.id)}
+            deleteDisabled={deletingIds.size > 0}
           />
         ))}
+      </div>
+        </section>
+
+        <aside className="hidden xl:block">
+          <Card className="sticky top-6 overflow-hidden border-[#8C6239]">
+            <div className="wood-grain-panel relative flex h-56 items-end justify-center overflow-hidden px-6 pt-5">
+              <div className="absolute inset-x-7 bottom-0 top-5 rounded-t-[999px] border-[7px] border-[#8C6239] bg-[#432A19]/65 shadow-inner" />
+              <BotanicalSprig className="absolute bottom-4 left-3 z-10 h-14 w-14 -rotate-12 opacity-80" />
+              <LanternGlowBadge className="absolute right-7 top-8 z-20 border-[#C97A2B]/50 bg-[#F3D5A5] p-2 shadow-[0_0_24px_rgba(243,213,165,0.5)]" />
+              <BurrowBunnyMascot
+                reading
+                className="relative z-10 h-40 w-44"
+              />
+            </div>
+            <CardContent className="space-y-4 p-5 pt-5">
+              <div>
+                <h2 className="font-serif text-xl font-semibold text-[#3B2C20]">
+                  Your Burrow
+                </h2>
+                <p className="mt-1 text-xs text-[#6A5B49]">
+                  A little map of what you have gathered.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl border border-[#D6C3A5] bg-[#EFE4D2] p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#6A5B49]">
+                    Spirals
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-[#593A24]">
+                    {spiralsList.length}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#D6C3A5] bg-[#EFE4D2] p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#6A5B49]">
+                    Tabs Swept
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-[#593A24]">
+                    {totalTabs}
+                  </p>
+                </div>
+                <div className="col-span-2 rounded-xl border border-[#C97A2B]/30 bg-[#F3D5A5]/60 p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#593A24]">
+                    Minutes Saved
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-[#593A24]">
+                    {totalMinutesSaved}
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/warren"
+                className="flex items-center justify-center gap-2 rounded-full bg-[#3F6240] px-4 py-3 text-sm font-semibold text-[#FAF3E6] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#325033] active:scale-[0.98]"
+              >
+                Explore Warren <ArrowRight className="h-4 w-4" />
+              </Link>
+
+              <div className="flex items-start gap-2 rounded-xl border border-[#D6C3A5] bg-[#FAF4E8] p-3">
+                <CloverAccent className="h-8 w-7 shrink-0" />
+                <p className="text-[11px] leading-relaxed text-[#6A5B49]">
+                  <span className="font-semibold text-[#593A24]">Quick Tip:</span>{" "}
+                  Choose a topic pill to focus on one cluster, or gather more
+                  pages to deepen your map.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </aside>
       </div>
     </div>
   );
