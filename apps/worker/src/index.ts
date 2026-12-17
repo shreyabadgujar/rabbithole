@@ -137,7 +137,7 @@ async function processSynthesizeJob(
       embeddedTabs.push({ item: tab, embedding });
     }
 
-    const grouped = clusterByCosineSimilarity(embeddedTabs, 0.72);
+  const grouped = clusterByCosineSimilarity(embeddedTabs, 0.58);
     console.log(
       `[worker] Grouped ${tabRows.length} tabs into ${grouped.length} topic cluster(s).`
     );
