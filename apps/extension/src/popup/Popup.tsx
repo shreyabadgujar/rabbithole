@@ -5,11 +5,10 @@ import {
   ExternalLink,
   Globe,
   Loader2,
+  Leaf,
   Pin,
-  Rabbit,
   RotateCcw,
   Settings,
-  Sparkles,
   X,
 } from "lucide-react";
 import { DEFAULT_API_BASE_URL, extractDomain } from "@rabbithole/shared";
@@ -26,12 +25,13 @@ import {
   sweepSelectedTabs,
   undoLastSweep,
 } from "../lib/sweep";
+import { BunnyMascot } from "./BunnyMascot";
 
 function TabFavicon({ src, alt }: { src?: string; alt: string }) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
-    return <Globe className="h-3.5 w-3.5 shrink-0 text-zinc-500" />;
+    return <Globe className="h-3.5 w-3.5 shrink-0 text-[#7C5338]" />;
   }
 
   return (
@@ -86,7 +86,6 @@ export function Popup() {
         );
         return new Set(Array.from(prev).filter((id) => validIds.has(id)));
       }
-      // Checked by default, except pinned tabs and excluded local/mail/calendar/auth/banking tabs
       return new Set(
         tabs
           .filter(
@@ -116,6 +115,13 @@ export function Popup() {
         (t) => typeof t.id === "number" && selectedTabIds.has(t.id)
       ),
     [openTabs, selectedTabIds]
+  );
+
+  const excludedCount = useMemo(
+    () =>
+      openTabs.filter((t) => t.pinned || getExclusionReason(t.url) !== null)
+        .length,
+    [openTabs]
   );
 
   const allSelected =
@@ -235,19 +241,23 @@ export function Popup() {
   }
 
   return (
-    <div className="relative flex w-[380px] flex-col bg-zinc-950 p-4 text-zinc-100">
-      <header className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-400">
-            <Rabbit className="h-4 w-4" />
-          </div>
+    <div className="relative flex w-[400px] flex-col bg-[#EFE5D5] text-[#261E18]">
+      <header className="cedar-banner flex items-center justify-between border-b-2 border-[#8C6239] px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <BunnyMascot mood={sweeping ? "sweeping" : "idle"} size={42} />
           <div>
-            <h1 className="font-mono text-sm font-semibold tracking-tight lowercase text-zinc-100">
-              rabbithole
-            </h1>
-            <p className="text-[11px] text-zinc-500">
-              {selectedTabs.length} of {openTabs.length}{" "}
-              {openTabs.length === 1 ? "tab" : "tabs"} selected
+            <div className="flex items-center gap-2">
+              <h1 className="font-serif text-base font-bold tracking-tight lowercase text-[#FAF3E6]">
+                rabbithole
+              </h1>
+              <span className="rounded-full border border-[#C89D6C] bg-[#F3D5A5] px-2 py-0.5 text-[10px] font-bold text-[#7C4718] shadow-sm">
+                {selectedTabs.length}/{openTabs.length} tabs
+              </span>
+            </div>
+            <p className="text-[11px] text-[#FAF3E6]/80">
+              {sweeping
+                ? "Hopping through your tabs..."
+                : "Ready to tidy your burrow?"}
             </p>
           </div>
         </div>
@@ -256,7 +266,7 @@ export function Popup() {
           <button
             type="button"
             onClick={() => void handleOpenDashboard()}
-            className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
+            className="rounded-full p-1.5 text-[#FAF3E6] transition-all hover:-translate-y-0.5 hover:bg-[#FAF3E6]/15 hover:text-[#F3D5A5]"
             title="Open dashboard"
           >
             <ExternalLink className="h-4 w-4" />
@@ -267,7 +277,7 @@ export function Popup() {
               setConnectionStatus(null);
               setDrawerOpen((prev) => !prev);
             }}
-            className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
+            className="rounded-full p-1.5 text-[#FAF3E6] transition-all hover:-translate-y-0.5 hover:bg-[#FAF3E6]/15 hover:text-[#F3D5A5]"
             title="API settings"
           >
             <Settings className="h-4 w-4" />
@@ -275,30 +285,36 @@ export function Popup() {
         </div>
       </header>
 
-      <main className="flex flex-col gap-3 pt-3">
-        {/* Open Tabs Checklist */}
-        <section className="rounded-lg border border-zinc-800/80 bg-zinc-900/40">
-          <div className="flex items-center justify-between border-b border-zinc-800/70 px-3 py-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-              Open Tabs ({openTabs.length})
+      <main className="flex flex-col gap-3 p-4 pt-3">
+        {/* Exclusion & Quick-Select Chip Bar */}
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#BDD0B9] bg-[#E3ECE1] px-3 py-2 shadow-sm">
+          <div className="flex items-center gap-1.5 text-[11px] text-[#325033]">
+            <span className="h-2 w-2 rounded-full bg-[#3F6240]" />
+            <span>
+              {excludedCount > 0
+                ? `${excludedCount} auto-excluded`
+                : "All tabs ready"}
             </span>
-            {openTabs.length > 0 && (
-              <button
-                type="button"
-                onClick={handleToggleAll}
-                className="text-[11px] font-medium text-violet-400 transition-colors hover:text-violet-300"
-              >
-                {allSelected ? "Deselect All" : "Select All"}
-              </button>
-            )}
           </div>
+          {openTabs.length > 0 && (
+            <button
+              type="button"
+              onClick={handleToggleAll}
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#325033] transition-colors hover:bg-[#D3E2D0]"
+            >
+              {allSelected ? "Deselect All" : "Select All"}
+            </button>
+          )}
+        </div>
 
+        {/* Open Tabs Checklist */}
+        <section className="overflow-hidden rounded-2xl border border-[#D6C3A5] bg-[#FAF4E8] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_6px_18px_-8px_rgba(62,39,22,0.22)]">
           {openTabs.length === 0 ? (
-            <div className="px-3 py-5 text-center text-xs text-zinc-500">
+            <div className="px-4 py-6 text-center text-xs text-[#63584E]">
               No sweepable HTTP/HTTPS tabs in this window.
             </div>
           ) : (
-            <div className="max-h-[208px] divide-y divide-zinc-800/50 overflow-y-auto">
+            <div className="flex max-h-[208px] flex-col gap-1.5 overflow-y-auto p-2">
               {openTabs.map((tab) => {
                 const tabId = tab.id!;
                 const checked = selectedTabIds.has(tabId);
@@ -309,26 +325,26 @@ export function Popup() {
                 return (
                   <label
                     key={tabId}
-                    className="flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors hover:bg-zinc-800/40"
+                    className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#D6C3A5] bg-[#FAF4E8] px-3 py-2.5 transition-all duration-200 hover:translate-x-0.5 hover:border-[#8C6239] hover:shadow-sm"
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => handleToggleTab(tabId)}
-                      className="h-3.5 w-3.5 shrink-0 rounded border-zinc-700 bg-zinc-900 accent-violet-500"
+                      className="tab-checkbox"
                     />
                     <TabFavicon src={tab.favIconUrl} alt={domain} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-zinc-200">
+                      <p className="truncate text-xs font-semibold text-[#261E18]">
                         {title}
                       </p>
-                      <p className="truncate font-mono text-[10px] text-zinc-500">
+                      <p className="truncate font-mono text-[10px] text-[#63584E]">
                         {domain}
                       </p>
                     </div>
                     {exclusionReason && (
                       <span
-                        className="inline-flex shrink-0 items-center rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300"
+                        className="inline-flex shrink-0 items-center rounded-full border border-[#C89D6C] bg-[#F3D5A5] px-2 py-0.5 text-[10px] font-semibold text-[#7C4718]"
                         title={`Auto-excluded (${exclusionReason}); check to include`}
                       >
                         Excluded
@@ -336,7 +352,7 @@ export function Popup() {
                     )}
                     {tab.pinned && (
                       <span
-                        className="inline-flex shrink-0 items-center gap-0.5 rounded border border-zinc-700/70 bg-zinc-800/80 px-1.5 py-0.5 text-[10px] text-zinc-400"
+                        className="inline-flex shrink-0 items-center rounded-full border border-[#C89D6C] bg-[#F3D5A5] px-1.5 py-0.5 text-[10px] text-[#7C4718]"
                         title="Pinned tab (unchecked by default)"
                       >
                         <Pin className="h-2.5 w-2.5" />
@@ -349,23 +365,23 @@ export function Popup() {
           )}
         </section>
 
-        {/* Primary Action Row: Sweep Spiral + Close Tabs Toggle */}
+        {/* Primary Action Row: Gather & Hop Into Burrow + Close Tabs Toggle */}
         <div className="flex items-stretch gap-2">
           <button
             type="button"
             disabled={sweeping || selectedTabs.length === 0}
             onClick={() => void handleSweep()}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-violet-600 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#3F6240] to-[#325033] px-4 py-2.5 text-xs font-bold text-[#FAF4E8] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_10px_rgba(50,80,51,0.24)] transition-all duration-200 hover:-translate-y-0.5 hover:from-[#496F4A] hover:to-[#325033] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {sweeping ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Sweeping...
+                Hopping Into Burrow...
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4" />
-                Sweep Spiral ({selectedTabs.length})
+                <Leaf className="h-4 w-4 text-[#F3D5A5]" />
+                Gather &amp; Hop Into Burrow ({selectedTabs.length})
               </>
             )}
           </button>
@@ -376,23 +392,23 @@ export function Popup() {
             aria-checked={settings.closeTabsOnSweep}
             onClick={() => void handleToggleCloseOnSweep()}
             title="Close selected tabs after sweeping"
-            className="flex shrink-0 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 py-2 text-left transition-colors hover:border-zinc-700"
+            className="flex shrink-0 items-center gap-2 rounded-full border border-[#D6C3A5] bg-[#FAF4E8] px-3 py-2 text-left shadow-sm transition-all hover:border-[#8C6239] hover:shadow-md"
           >
             <div className="flex flex-col">
-              <span className="text-[10px] font-medium leading-tight text-zinc-300">
+              <span className="text-[10px] font-semibold leading-tight text-[#261E18]">
                 Close tabs
               </span>
-              <span className="text-[10px] leading-tight text-zinc-500">
-                {settings.closeTabsOnSweep ? "ON" : "Keep open"}
+              <span className="text-[10px] leading-tight text-[#63584E]">
+                {settings.closeTabsOnSweep ? "ON" : "Keep"}
               </span>
             </div>
             <span
               className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                settings.closeTabsOnSweep ? "bg-violet-600" : "bg-zinc-700"
+                settings.closeTabsOnSweep ? "bg-[#3F6240]" : "bg-[#D6C3A5]"
               }`}
             >
               <span
-                className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform ${
                   settings.closeTabsOnSweep ? "translate-x-3.5" : "translate-x-0.5"
                 }`}
               />
@@ -405,7 +421,7 @@ export function Popup() {
           type="button"
           disabled={undoing || !lastSweep}
           onClick={() => void handleUndo()}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-[#C8AF8B] bg-[#F5ECDC] px-3 py-2 text-xs font-semibold text-[#593A24] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#EADBC4] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {undoing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -420,19 +436,21 @@ export function Popup() {
         {/* Live Feedback Toast */}
         {toast && (
           <div
-            className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs ${
+            className={`flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 text-xs ${
               toast.type === "success"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                ? "border-[#BDD0B9] bg-[#E3ECE1] text-[#325033]"
+                : "border-[#C89D6C] bg-[#F2EAE1] text-[#7C4718]"
             }`}
           >
             {toast.type === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             ) : (
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             )}
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="break-words leading-snug">{toast.text}</p>
+              <p className="break-words font-medium leading-snug">
+                {toast.text}
+              </p>
               {toast.dashboardUrl && (
                 <a
                   href={toast.dashboardUrl}
@@ -442,7 +460,7 @@ export function Popup() {
                     e.preventDefault();
                     void handleOpenDashboard(toast.dashboardUrl);
                   }}
-                  className="inline-flex items-center gap-1 font-medium text-emerald-300 underline decoration-emerald-500/50 underline-offset-2 hover:text-emerald-200"
+                  className="inline-flex items-center gap-1 font-semibold text-[#325033] underline decoration-[#8C6239] underline-offset-2 hover:text-[#3F6240]"
                 >
                   View on Dashboard &rarr;
                 </a>
@@ -451,7 +469,7 @@ export function Popup() {
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="shrink-0 rounded p-0.5 text-zinc-400 hover:text-zinc-200"
+              className="shrink-0 rounded-full p-0.5 opacity-70 hover:opacity-100"
               aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />
@@ -459,22 +477,22 @@ export function Popup() {
           </div>
         )}
 
-        <footer className="flex items-center justify-between border-t border-zinc-900 pt-2 text-[11px] text-zinc-500">
+        <footer className="flex items-center justify-between border-t border-[#D6C3A5] pt-2 text-[11px] text-[#63584E]">
           <span className="truncate font-mono">{settings.apiBaseUrl}</span>
           <span>MV3</span>
         </footer>
       </main>
 
       {drawerOpen && (
-        <div className="absolute inset-0 z-10 flex flex-col bg-zinc-950 p-4">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+        <div className="absolute inset-0 z-10 flex flex-col bg-[#EFE5D5] p-4">
+          <div className="flex items-center justify-between border-b border-[#D6C3A5] pb-3">
+            <h2 className="font-serif text-sm font-bold tracking-wide text-[#593A24]">
               Backend Settings
             </h2>
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="rounded p-1 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+              className="rounded-full p-1 text-[#63584E] hover:bg-[#EADBC4] hover:text-[#261E18]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -482,7 +500,7 @@ export function Popup() {
 
           <div className="mt-4 flex-1 space-y-3">
             <div className="space-y-1.5">
-              <label className="block text-xs text-zinc-400">
+              <label className="block text-xs font-medium text-[#63584E]">
                 API Endpoint URL
               </label>
               <input
@@ -490,13 +508,13 @@ export function Popup() {
                 value={draftUrl}
                 onChange={(e) => setDraftUrl(e.target.value)}
                 placeholder="http://localhost:3000"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#D6C3A5] bg-[#FAF4E8] px-3 py-2 font-mono text-xs text-[#261E18] focus:border-[#3F6240] focus:outline-none focus:ring-2 focus:ring-[#3F6240]/20"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setDraftUrl(DEFAULT_API_BASE_URL)}
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[10px] text-zinc-400 hover:text-zinc-200"
+                  className="rounded-full border border-[#C8AF8B] bg-[#F5ECDC] px-2.5 py-0.5 font-mono text-[10px] text-[#593A24] hover:border-[#8C6239] hover:bg-[#EADBC4]"
                 >
                   Local (3000)
                 </button>
@@ -504,7 +522,7 @@ export function Popup() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs text-zinc-400">
+              <label className="block text-xs font-medium text-[#63584E]">
                 API Token (optional)
               </label>
               <input
@@ -512,27 +530,29 @@ export function Popup() {
                 value={draftKey}
                 onChange={(e) => setDraftKey(e.target.value)}
                 placeholder="RABBITHOLE_API_KEY"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#D6C3A5] bg-[#FAF4E8] px-3 py-2 font-mono text-xs text-[#261E18] focus:border-[#3F6240] focus:outline-none focus:ring-2 focus:ring-[#3F6240]/20"
               />
             </div>
 
             {connectionStatus && (
-              <p className="text-xs text-zinc-400">{connectionStatus}</p>
+              <p className="text-xs font-medium text-[#63584E]">
+                {connectionStatus}
+              </p>
             )}
           </div>
 
-          <div className="flex gap-2 border-t border-zinc-800 pt-3">
+          <div className="flex gap-2 border-t border-[#D6C3A5] pt-3">
             <button
               type="button"
               onClick={() => void handleTestConnection()}
-              className="flex-1 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+              className="flex-1 rounded-full border border-[#C8AF8B] bg-[#F5ECDC] px-3 py-2 text-xs font-semibold text-[#593A24] hover:bg-[#EADBC4]"
             >
               Test Health
             </button>
             <button
               type="button"
               onClick={() => void handleSaveSettings()}
-              className="flex-1 rounded-md bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500"
+              className="flex-1 rounded-full bg-[#3F6240] px-3 py-2 text-xs font-semibold text-[#FAF4E8] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#325033] active:scale-[0.98]"
             >
               Save
             </button>
