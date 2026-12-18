@@ -1,3 +1,4 @@
+import * as http from "node:http";
 import { Queue, Worker, type Job } from "bullmq";
 import IORedis from "ioredis";
 import {
@@ -25,6 +26,13 @@ import {
 import { clusterByCosineSimilarity } from "./clustering.js";
 
 loadRootEnv();
+
+const port = Number(process.env.PORT) || 10000;
+const healthServer = http.createServer((_request, response) => {
+  response.writeHead(200, { "Content-Type": "application/json" });
+  response.end(JSON.stringify({ status: "ok", service: "rabbithole-worker" }));
+});
+healthServer.listen(port, "0.0.0.0");
 
 const redisUrl = process.env.REDIS_URL ?? "redis://localhost:6379";
 const connection = new IORedis(redisUrl, {
