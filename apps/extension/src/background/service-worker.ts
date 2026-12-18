@@ -1,4 +1,4 @@
-import { DEFAULT_API_BASE_URL } from "@rabbithole/shared";
+import { DEFAULT_API_BASE_URL } from "../lib/constants";
 
 chrome.runtime.onInstalled.addListener(async () => {
   const existing = await chrome.storage.local.get([

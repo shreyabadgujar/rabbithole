@@ -11,8 +11,9 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { DEFAULT_API_BASE_URL, extractDomain } from "@rabbithole/shared";
+import { extractDomain } from "@rabbithole/shared";
 import { getExclusionReason } from "../lib/exclusions";
+import { DEFAULT_API_BASE_URL, LOCAL_API_BASE_URL } from "../lib/constants";
 import {
   getLastSweep,
   getSettings,
@@ -507,13 +508,13 @@ export function Popup() {
                 type="url"
                 value={draftUrl}
                 onChange={(e) => setDraftUrl(e.target.value)}
-                placeholder="http://localhost:3000"
+                placeholder={DEFAULT_API_BASE_URL}
                 className="w-full rounded-xl border border-[#D6C3A5] bg-[#FAF4E8] px-3 py-2 font-mono text-xs text-[#261E18] focus:border-[#3F6240] focus:outline-none focus:ring-2 focus:ring-[#3F6240]/20"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setDraftUrl(DEFAULT_API_BASE_URL)}
+                  onClick={() => setDraftUrl(LOCAL_API_BASE_URL)}
                   className="rounded-full border border-[#C8AF8B] bg-[#F5ECDC] px-2.5 py-0.5 font-mono text-[10px] text-[#593A24] hover:border-[#8C6239] hover:bg-[#EADBC4]"
                 >
                   Local (3000)

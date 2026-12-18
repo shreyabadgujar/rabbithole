@@ -1,4 +1,4 @@
-import { DEFAULT_API_BASE_URL } from "@rabbithole/shared";
+import { DEFAULT_API_BASE_URL } from "./constants";
 
 export interface ExtensionSettings {
   apiBaseUrl: string;
